@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>HSK AI Trading Vault</title>
+<style>
+  :root {
+    --bg:#0a0d14;--surface:#111827;--border:#1f2937;
+    --accent:#3b82f6;--accent2:#8b5cf6;--success:#10b981;--warn:#f59e0b;--danger:#ef4444;
+    --text:#f9fafb;--text2:#9ca3af;
+    --radius:12px;--gap:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;min-height:100vh;padding:24px}
+  h1{font-size:1.5rem;font-weight:700;color:var(--text);margin-bottom:4px}
+  .sub{color:var(--text2);font-size:.85rem;margin-bottom:24px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap)}
+  @media(max-width:720px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px}
+  .card h2{font-size:1rem;font-weight:600;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+  .badge{font-size:.7rem;padding:2px 8px;border-radius:999px;background:var(--accent);color:#fff;font-weight:600}
+  label{display:block;font-size:.8rem;color:var(--text2);margin:10px 0 4px}
+  input,select{width:100%;background:#1a2235;border:1px solid var(--border);border-radius:8px;padding:9px 12px;color:var(--text);font-size:.9rem;outline:none;transition:border .15s}
+  input:focus,select:focus{border-color:var(--accent)}
+  button{width:100%;margin-top:12px;padding:11px;border:none;border-radius:8px;font-size:.9rem;font-weight:600;cursor:pointer;transition:opacity .15s}
+  button:active{opacity:.8}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-danger{background:var(--danger);color:#fff}
+  .btn-success{background:var(--success);color:#fff}
+  .status-bar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:8px;font-size:.82rem;margin-top:14px;min-height:38px}
+  .ok{background:#0d2e22;border:1px solid var(--success);color:var(--success)}
+  .err{background:#2d1414;border:1px solid var(--danger);color:var(--danger)}
+  .info{background:#131e35;border:1px solid var(--accent);color:var(--accent)}
+  .warn{background:#2d2008;border:1px solid var(--warn);color:var(--warn)}
+  .dot{width:8px;height:8px;border-radius:50%;background:currentColor;flex-shrink:0}
+  table{width:100%;border-collapse:collapse;font-size:.82rem;margin-top:8px}
+  th{color:var(--text2);font-weight:600;padding:6px 8px;text-align:left;border-bottom:1px solid var(--border)}
+  td{padding:6px 8px;border-bottom:1px solid #161e2e}
+  .tag{padding:2px 7px;border-radius:4px;font-size:.72rem;font-weight:700}
+  .tag-sl{background:#2d1414;color:var(--danger)}
+  .tag-tp{background:#0d2e22;color:var(--success)}
+  .tag-hold{background:#131e35;color:var(--accent)}
+  .price-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)}
+  .price-row:last-child{border:none}
+  .price-val{font-size:1.1rem;font-weight:700;color:var(--success)}
+  .rsi-val{font-size:.8rem;color:var(--text2)}
+  #log{background:#060a10;border:1px solid var(--border);border-radius:8px;padding:12px;height:160px;overflow-y:auto;font-size:.78rem;font-family:monospace;margin-top:14px;color:#a0b4c8}
+</style>
+</head>
+<body>
+<h1>HSK AI Trading Vault</h1>
+<p class="sub">Autonomous AI Signal Agent | HashKey Chain Testnet (Chain ID 133) | RPC: testnet.hsk.xyz</p>
+
+<div class="grid">
+  <!-- Left: Price Monitor + Signal -->
+  <div>
+    <div class="card">
+      <h2>Live Price Monitor <span class="badge">AI Agent</span></h2>
+      <div id="prices">
+        <div class="price-row"><span>BTC/USD</span><span class="price-val" id="btc-price">--</span><span class="rsi-val" id="btc-rsi">RSI --</span></div>
+        <div class="price-row"><span>ETH/USD</span><span class="price-val" id="eth-price">--</span><span class="rsi-val" id="eth-rsi">RSI --</span></div>
+        <div class="price-row"><span>HSK/USD</span><span class="price-val" id="hsk-price">--</span><span class="rsi-val" id="hsk-rsi">RSI --</span></div>
+      </div>
+      <button class="btn-primary" id="btn-fetch">Fetch Prices (CoinGecko)</button>
+      <div class="status-bar info" id="fetch-status"><span class="dot"></span><span>Click to fetch live prices</span></div>
+    </div>
+
+    <div class="card" style="margin-top:var(--gap)">
+      <h2>Submit AI Signal</h2>
+      <label>Pair Address (token identifier)</label>
+      <select id="sig-pair">
+        <option value="0x0000000000000000000000000000000000000001">BTC (0x...0001)</option>
+        <option value="0x0000000000000000000000000000000000000002">ETH (0x...0002)</option>
+        <option value="0x0000000000000000000000000000000000000003">HSK (0x...0003)</option>
+      </select>
+      <label>Price (USD) x 1e8 -&gt; priceE8</label>
+      <input type="number" id="sig-price" placeholder="e.g. 68000.50 for BTC" min="0" step="0.01"/>
+      <div id="sig-price-e8" style="font-size:.75rem;color:var(--text2);margin-top:4px">priceE8: --</div>
+      <button class="btn-success" id="btn-signal">Submit Signal On-Chain</button>
+      <div class="status-bar info" id="sig-status"><span class="dot"></span><span>Connect wallet to submit</span></div>
+    </div>
+  </div>
+
+  <!-- Right: Order Management -->
+  <div>
+    <div class="card">
+      <h2>Create Guard Order</h2>
+      <label>Token (pair address)</label>
+      <select id="ord-token">
+        <option value="0x0000000000000000000000000000000000000001">BTC</option>
+        <option value="0x0000000000000000000000000000000000000002">ETH</option>
+        <option value="0x0000000000000000000000000000000000000003">HSK</option>
+      </select>
+      <label>Position Size (units)</label>
+      <input type="number" id="ord-amount" placeholder="e.g. 1000000 (1 token x 1e6)" min="1"/>
+      <label>Stop-Loss Price (USD)</label>
+      <input type="number" id="ord-sl" placeholder="e.g. 55000" min="0" step="0.01"/>
+      <label>Take-Profit Price (USD)</label>
+      <input type="number" id="ord-tp" placeholder="e.g. 75000" min="0" step="0.01"/>
+      <button class="btn-primary" id="btn-create">Create Order</button>
+      <div class="status-bar info" id="ord-status"><span class="dot"></span><span>Connect wallet to create order</span></div>
+    </div>
+
+    <div class="card" style="margin-top:var(--gap)">
+      <h2>Active Orders</h2>
+      <label>Contract Address (HSKAITradingVault)</label>
+      <input type="text" id="vault-addr" placeholder="0x..." maxlength="42"/>
+      <button class="btn-primary" id="btn-load">Load Orders (read-only)</button>
+      <table id="orders-table">
+        <thead><tr><th>#</th><th>Token</th><th>SL</th><th>TP</th><th>Status</th></tr></thead>
+        <tbody id="orders-body"><tr><td colspan="5" style="color:var(--text2);text-align:center">--</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:var(--gap)">
+  <h2>Agent Log</h2>
+  <div id="log">[VAULT] HSK AI Trading Vault initialized. Waiting for interactions...</div>
+</div>
+
+<script>
+// ── Utils ────────────────────────────────────────────────────────────────────
+const EVM_RE = /^0x[a-fA-F0-9]{40}$/;
+const $ = id => document.getElementById(id);
+
+function log(msg) {
+  const el = $('log');
+  const ts = new Date().toLocaleTimeString('en-US',{hour12:false});
+  el.textContent += `\n[${ts}] ${msg}`;
+  el.scrollTop = el.scrollHeight;
+}
+
+function setStatus(id, cls, msg) {
+  const el = $(id);
+  el.className = 'status-bar ' + cls;
+  el.textContent = '';
+  const dot = document.createElement('span');
+  dot.className = 'dot';
+  const txt = document.createElement('span');
+  txt.textContent = String(msg);
+  el.appendChild(dot);
+  el.appendChild(txt);
+}
+
+// ── RSI Calculator ───────────────────────────────────────────────────────────
+const priceHistory = { BTC: [], ETH: [], HSK: [] };
+
+function calcRSI(arr, period = 14) {
+  if (arr.length < 2) return 50;
+  let g = 0, l = 0;
+  const slice = arr.slice(-period - 1);
+  for (let i = 1; i < slice.length; i++) {
+    const d = slice[i] - slice[i-1];
+    if (d > 0) g += d; else l -= d;
+  }
+  const n = slice.length - 1;
+  const ag = g / n, al = l / n;
+  if (al === 0) return 100;
+  const rs = ag / al;
+  return 100 - 100 / (1 + rs);
+}
+
+// ── Price Fetch ──────────────────────────────────────────────────────────────
+$('btn-fetch').addEventListener('click', async () => {
+  setStatus('fetch-status','info','Fetching from CoinGecko…');
+  log('[FETCH] Requesting BTC, ETH, HSK prices from CoinGecko…');
+  try {
+    const res = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,hashkey-token&vs_currencies=usd');
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+
+    const pairs = [
+      { key:'bitcoin',      sym:'BTC', priceEl:'btc-price', rsiEl:'btc-rsi' },
+      { key:'ethereum',     sym:'ETH', priceEl:'eth-price', rsiEl:'eth-rsi' },
+      { key:'hashkey-token',sym:'HSK', priceEl:'hsk-price', rsiEl:'hsk-rsi' },
+    ];
+
+    for (const p of pairs) {
+      const price = data[p.key]?.usd;
+      if (!Number.isFinite(price)) continue;
+      priceHistory[p.sym].push(price);
+      if (priceHistory[p.sym].length > 50) priceHistory[p.sym].shift();
+      const rsi = calcRSI(priceHistory[p.sym]);
+      $(p.priceEl).textContent = '$' + price.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+      $(p.rsiEl).textContent = 'RSI ' + rsi.toFixed(1);
+      log(`[PRICE] ${p.sym}: $${price.toFixed(2)} | RSI: ${rsi.toFixed(1)}`);
+    }
+    setStatus('fetch-status','ok','Prices updated');
+  } catch(e) {
+    setStatus('fetch-status','err','Error: ' + e.message);
+    log('[ERROR] Fetch failed: ' + e.message);
+  }
+});
+
+// ── priceE8 preview ──────────────────────────────────────────────────────────
+$('sig-price').addEventListener('input', () => {
+  const v = parseFloat($('sig-price').value);
+  $('sig-price-e8').textContent = Number.isFinite(v) && v > 0
+    ? 'priceE8: ' + BigInt(Math.round(v * 1e8)).toString()
+    : 'priceE8: --';
+});
+
+// ── On-Chain: Submit Signal ──────────────────────────────────────────────────
+$('btn-signal').addEventListener('click', async () => {
+  const pair  = $('sig-pair').value;
+  const price = parseFloat($('sig-price').value);
+  if (!EVM_RE.test(pair)) { setStatus('sig-status','err','Invalid pair address'); return; }
+  if (!Number.isFinite(price) || price <= 0) { setStatus('sig-status','err','Invalid price'); return; }
+  const priceE8 = BigInt(Math.round(price * 1e8));
+
+  if (!window.ethereum) { setStatus('sig-status','warn','No wallet detected (install MetaMask)'); return; }
+  try {
+    setStatus('sig-status','info','Connecting wallet...');
+    await window.ethereum.request({ method:'eth_requestAccounts' });
+    const chainId = await window.ethereum.request({ method:'eth_chainId' });
+    if (parseInt(chainId,16) !== 133) {
+      setStatus('sig-status','warn','Switch MetaMask to HSK Testnet (Chain ID 133)'); return;
+    }
+    const vaultAddr = $('vault-addr').value.trim();
+    if (!EVM_RE.test(vaultAddr)) { setStatus('sig-status','err','Enter Vault address first'); return; }
+
+    // Encode submitSignal(address pair, uint256 priceE8)
+    const iface = {
+      submitSignal: '0x' + keccak4('submitSignal(address,uint256)'),
+    };
+    const data = iface.submitSignal
+      + pair.slice(2).toLowerCase().padStart(64,'0')
+      + priceE8.toString(16).padStart(64,'0');
+
+    const accounts = await window.ethereum.request({ method:'eth_accounts' });
+    setStatus('sig-status','info','Sending tx...');
+    log(`[TX] submitSignal(${pair.slice(0,10)}..., ${priceE8})`);
+
+    const txHash = await window.ethereum.request({
+      method: 'eth_sendTransaction',
+      params: [{ from: accounts[0], to: vaultAddr, data, gas: '0x30000' }],
+    });
+    setStatus('sig-status','ok','Signal submitted: ' + txHash.slice(0,16) + '...');
+    log('[TX] Signal tx: ' + txHash);
+  } catch(e) {
+    setStatus('sig-status','err','Error: ' + (e.message ?? e));
+    log('[ERROR] Signal: ' + (e.message ?? e));
+  }
+});
+
+// ── On-Chain: Create Order ───────────────────────────────────────────────────
+$('btn-create').addEventListener('click', async () => {
+  const token  = $('ord-token').value;
+  const amount = parseInt($('ord-amount').value, 10);
+  const sl     = parseFloat($('ord-sl').value);
+  const tp     = parseFloat($('ord-tp').value);
+
+  if (!Number.isFinite(amount) || amount <= 0) { setStatus('ord-status','err','Invalid amount'); return; }
+  if (!Number.isFinite(sl) || sl <= 0)         { setStatus('ord-status','err','Invalid stop-loss'); return; }
+  if (!Number.isFinite(tp) || tp <= sl)         { setStatus('ord-status','err','Take-profit must be > stop-loss'); return; }
+
+  if (!window.ethereum) { setStatus('ord-status','warn','No wallet detected'); return; }
+  try {
+    await window.ethereum.request({ method:'eth_requestAccounts' });
+    const chainId = await window.ethereum.request({ method:'eth_chainId' });
+    if (parseInt(chainId,16) !== 133) { setStatus('ord-status','warn','Switch to HSK Testnet 133'); return; }
+
+    const vaultAddr = $('vault-addr').value.trim();
+    if (!EVM_RE.test(vaultAddr)) { setStatus('ord-status','err','Enter Vault address'); return; }
+
+    const slE8 = BigInt(Math.round(sl * 1e8));
+    const tpE8 = BigInt(Math.round(tp * 1e8));
+    const amtBig = BigInt(amount);
+
+    // createOrder(address token, uint256 amount, uint256 stopLossE8, uint256 takeProfitE8)
+    const sig = keccak4('createOrder(address,uint256,uint256,uint256)');
+    const data = '0x' + sig
+      + token.slice(2).toLowerCase().padStart(64,'0')
+      + amtBig.toString(16).padStart(64,'0')
+      + slE8.toString(16).padStart(64,'0')
+      + tpE8.toString(16).padStart(64,'0');
+
+    const accounts = await window.ethereum.request({ method:'eth_accounts' });
+    setStatus('ord-status','info','Sending tx...');
+    log(`[TX] createOrder(${token.slice(0,10)}..., amount=${amount}, SL=$${sl}, TP=$${tp})`);
+
+    const txHash = await window.ethereum.request({
+      method: 'eth_sendTransaction',
+      params: [{ from: accounts[0], to: vaultAddr, data, gas: '0x50000' }],
+    });
+    setStatus('ord-status','ok','Order created: ' + txHash.slice(0,16) + '...');
+    log('[TX] createOrder tx: ' + txHash);
+  } catch(e) {
+    setStatus('ord-status','err','Error: ' + (e.message ?? e));
+    log('[ERROR] createOrder: ' + (e.message ?? e));
+  }
+});
+
+// ── View Orders (read-only eth_call) ─────────────────────────────────────────
+$('btn-load').addEventListener('click', async () => {
+  const vaultAddr = $('vault-addr').value.trim();
+  if (!EVM_RE.test(vaultAddr)) { log('[ERROR] Invalid vault address'); return; }
+
+  log('[LOAD] Reading orders from vault...');
+  try {
+    // Read nextOrderId
+    const nextIdHex = await rpcCall('eth_call', [{
+      to: vaultAddr,
+      data: '0x' + keccak4('nextOrderId()'),
+    }, 'latest']);
+    const nextId = parseInt(nextIdHex, 16);
+    log(`[LOAD] nextOrderId = ${nextId}`);
+
+    const tbody = $('orders-body');
+    tbody.textContent = '';
+
+    for (let id = 1; id < nextId && id <= 20; id++) {
+      // orders(uint256 orderId)
+      const data = '0x' + keccak4('orders(uint256)') + id.toString(16).padStart(64,'0');
+      const res = await rpcCall('eth_call', [{ to: vaultAddr, data }, 'latest']);
+      if (!res || res === '0x') continue;
+
+      // Decode: trader(32) token(32) amount(32) stopLossE8(32) takeProfitE8(32) active(32) createdAt(32)
+      const hex = res.slice(2);
+      const token     = '0x' + hex.slice(88, 128);
+      const slE8      = BigInt('0x' + hex.slice(192, 256));
+      const tpE8      = BigInt('0x' + hex.slice(256, 320));
+      const active    = hex.slice(382, 384) === '01';
+
+      const slUSD = Number(slE8) / 1e8;
+      const tpUSD = Number(tpE8) / 1e8;
+
+      const tokenShort = token === '0x0000000000000000000000000000000000000001' ? 'BTC'
+                       : token === '0x0000000000000000000000000000000000000002' ? 'ETH'
+                       : token === '0x0000000000000000000000000000000000000003' ? 'HSK'
+                       : token.slice(0,8) + '...';
+
+      const tr = document.createElement('tr');
+      const vals = [String(id), tokenShort, '$' + slUSD.toFixed(0), '$' + tpUSD.toFixed(0)];
+      for (const v of vals) {
+        const td = document.createElement('td');
+        td.textContent = v;
+        tr.appendChild(td);
+      }
+      const tdSt = document.createElement('td');
+      const sp = document.createElement('span');
+      sp.className = active ? 'tag tag-hold' : 'tag tag-sl';
+      sp.textContent = active ? 'ACTIVE' : 'CLOSED';
+      tdSt.appendChild(sp);
+      tr.appendChild(tdSt);
+      tbody.appendChild(tr);
+    }
+    if (tbody.children.length === 0) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 5;
+      td.style.color = 'var(--text2)';
+      td.style.textAlign = 'center';
+      td.textContent = 'No orders found';
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+    }
+    log(`[LOAD] ${tbody.children.length} order(s) loaded`);
+  } catch(e) {
+    log('[ERROR] Load orders: ' + (e.message ?? e));
+  }
+});
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+async function rpcCall(method, params) {
+  const rpc = 'https://testnet.hsk.xyz';
+  const res = await fetch(rpc, {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ jsonrpc:'2.0', method, params, id: Date.now() }),
+  });
+  const j = await res.json();
+  if (j.error) throw new Error(j.error.message);
+  return j.result;
+}
+
+// Pre-computed keccak256(sig).slice(0,4) selectors matching solc --hashes for HSKAITradingVault
+const SELECTORS = {
+  'nextOrderId()':                                            '2a58b330',
+  'orders(uint256)':                                         'a85c38ef',
+  'submitSignal(address,uint256)':                           '6af571bf',
+  'createOrder(address,uint256,uint256,uint256)':            '6f652e1a',
+  'cancelOrder(uint256)':                                    '514fcac7',
+  'triggerOrder(uint256)':                                   'eb9359aa',
+  'batchTrigger(uint256[])':                                 'e38fed3f',
+  'wouldTrigger(uint256)':                                   'f30645f6',
+  'setAIAgent(address)':                                     '6ebe941b',
+};
+
+function keccak4(sig) {
+  return SELECTORS[sig] ?? '00000000';
+}
+
+log('[VAULT] UI loaded. Enter Vault address and connect MetaMask (HSK Testnet, Chain ID 133).');
+</script>
+</body>
+</html>
