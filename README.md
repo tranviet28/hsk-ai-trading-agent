@@ -13,3 +13,11 @@ npm install
 npm test
 ```
 `4/4` compile, ABI selector, bytecode, and sentinel/cap checks passing under `solc ^0.8.24`.
+
+## Live Testnet Deployment (HashKey Chain Testnet, Chain ID `133`)
+- **Contract (`HSKAITradingVault`):** `0x362ae58D8DF287a05b7B17dab4CF95B7925F71FC`
+- **Deploy TX:** `0xae7cac1f5c7a803492493771d493a91065fdfe01fcfcf80d681a9c14bd49c83d`
+- **`createOrder` TX:** `0x9bc64ce71ed1dd0d1ca405a62531a0f0faec17975319a3f54c9c0848f7601c36`
+- **`submitSignal` TX:** `0x7408005077a79cd0994e6befc42f6ee54f5c9e2f6f5e855158c5699eff700157`
+- **Explorer:** `https://testnet-explorer.hsk.xyz/address/0x362ae58D8DF287a05b7B17dab4CF95B7925F71FC`
+- **Demo Video (50s 720p H.264):** [demo/hsk-ai-trading-demo.mp4](demo/hsk-ai-trading-demo.mp4) (`python demo/build_demo.py`)
